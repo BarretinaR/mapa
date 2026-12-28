@@ -7,7 +7,13 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15 # Apple Silicon
+    strategy:
+      fail-fast: false
+      matrix:
+        # Los dos primeros son Apple Silicon. El Intel compila igualmente para arm64,
+        # pero no puede abrir la app; sirve cuando no hay Macs arm64 disponibles.
+        os: [macos-15, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
       run:
@@ -21,6 +27,7 @@ jobs:
       - name: Compilar la app
         run: ./build.sh
       - name: Comprobar que arranca
+        if: runner.arch == 'ARM64'
         run: |
           app="dist/Monitor RAM.app"
           codesign --verify --strict "$app"
@@ -32,7 +39,7 @@ jobs:
       - run: ditto -c -k --keepParent "dist/Monitor RAM.app" dist/MonitorRAM.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: MonitorRAM
+          name: MonitorRAM-${{ matrix.os }}
           path: |
             MonitorRAM/dist/MonitorRAM.zip
             MonitorRAM/dist/capturas
